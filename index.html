@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Django simulyatori</title>
+<meta name="claude:search" content="Django so‘rovi yo‘lini jonli ko‘rsatadigan o‘zbekcha simulyator. Foydalanuvchi manzil yozadi, paket middleware, URLconf, view, model va template orqali o‘tishini kuzatadi, DB yoki CSRF’ni buzib ko‘radi va 200, 302, 403, 404, 500 statuslarini yig‘adi. O‘yin ko‘rinishidagi Django explainer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#f3f7f4;--surface:#fff;--ink:#12261d;--muted:#51675c;--line:#cfdcd3;--accent:#0c7a4d;--accent-ink:#fff;--soft:#dff0e6;--code:#10231a;--code-ink:#d6f2e2;--err:#c0392b;--warn:#b9770e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1a14;--surface:#142720;--ink:#e4f2ea;--muted:#9bb5a6;--line:#27423a;--accent:#4fd69a;--accent-ink:#06150d;--soft:#173a2b;--code:#081410;--code-ink:#cdeedd;--err:#ff7b6b;--warn:#f0b35a}}
+:root[data-theme="dark"]{--bg:#0d1a14;--surface:#142720;--ink:#e4f2ea;--muted:#9bb5a6;--line:#27423a;--accent:#4fd69a;--accent-ink:#06150d;--soft:#173a2b;--code:#081410;--code-ink:#cdeedd;--err:#ff7b6b;--warn:#f0b35a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55;font-size:16px}
+main{max-width:900px;margin:0 auto;padding:0 16px 56px}
+h1{font-size:clamp(2rem,7vw,3.2rem);line-height:1.05;font-weight:800;margin:48px 0 10px;letter-spacing:-.02em}
+h2{font-size:1.2rem;margin:0 0 10px}
+.lead{color:var(--muted);max-width:62ch;margin:0 0 20px}
+code,pre,input,.log{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.box{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input[type=text]{font-size:.95rem;padding:9px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=text]{flex:1;min-width:150px}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.go{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:10px 20px;font-weight:600}
+.go:disabled{opacity:.5;cursor:wait}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 12px;font-size:.85rem}
+.chip:hover{border-color:var(--accent)}
+label.t{display:flex;gap:6px;align-items:center;font-size:.9rem;color:var(--muted)}
+.track{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:34px 0 6px}
+.node{text-align:center;font-size:.72rem;font-weight:600;padding:8px 2px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--muted);transition:background .2s,border-color .2s}
+.node span{display:block;font-size:1.4rem}
+.node.seen{background:var(--soft);color:var(--ink)}
+.node.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.node.bad{border-color:var(--err);background:var(--err);color:#fff}
+.packet{position:absolute;top:0;left:0;font-size:1.4rem;transition:transform .4s ease;transform:translateX(0)}
+.log{background:var(--code);color:var(--code-ink);border-radius:10px;padding:12px;font-size:.8rem;min-height:130px;max-height:260px;overflow:auto}
+.log div{margin:3px 0}.log .err{color:#ff9d8f}.log .ok{color:#7ff0b4}.log .dim{opacity:.6}
+.browser{border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;gap:10px;align-items:center;background:var(--soft);padding:8px 12px;font-size:.85rem}
+.status{font-weight:800;padding:2px 10px;border-radius:6px;background:var(--accent);color:var(--accent-ink)}
+.status.e{background:var(--err);color:#fff}.status.w{background:var(--warn);color:#fff}
+.page{padding:16px;min-height:90px}.page h3{margin:0 0 6px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{border:1.5px dashed var(--line);border-radius:10px;padding:6px 12px;font-size:.85rem;color:var(--muted);flex:1;min-width:120px;text-align:center}
+.badge b{display:block;font-size:1.2rem}
+.badge.got{border:1.5px solid var(--accent);background:var(--soft);color:var(--ink)}
+.theme{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:14px;font-size:.8rem;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px}
+.code{font-size:.8rem;background:var(--code);color:var(--code-ink);border-radius:10px;padding:12px;overflow-x:auto;margin:0}
+@media(max-width:560px){.node{font-size:.6rem}.node span{font-size:1.1rem}}
+@media (prefers-reduced-motion:reduce){.packet,.node{transition:none}}
+</style>
+</head>
+<body>
+<button class="theme" id="theme" type="button">Mavzu</button>
+<main>
+<h1>Django simulyatori</h1>
+<p class="lead">So‘rov yozing va uning Django ichidagi yo‘lini jonli kuzating. Keyin biror narsani buzing: bazani o‘chiring, CSRF tokenni unuting. Beshta status kodining hammasini yig‘ib ko‘ring.</p>
+
+<div class="box">
+<h2>1. So‘rov yuboring</h2>
+<div class="row">
+<select id="m" aria-label="Metod"><option>GET</option><option>POST</option></select>
+<input type="text" id="path" value="/posts/1/" aria-label="Manzil" spellcheck="false">
+<button class="go" id="send" type="button">Yuborish</button>
+</div>
+<div class="row" style="margin-top:10px" id="presets"></div>
+<div class="row" style="margin-top:12px;gap:16px">
+<label class="t"><input type="checkbox" id="auth"> Tizimga kirgan (login)</label>
+<label class="t"><input type="checkbox" id="csrf" checked> POST’da CSRF token yuborish</label>
+<label class="t"><input type="checkbox" id="db"> Baza o‘chiq</label>
+<label class="t"><input type="checkbox" id="nomw"> CSRF middleware o‘chirilgan</label>
+<label class="t">Tezlik <select id="speed"><option value="900">Sekin</option><option value="550" selected>Normal</option><option value="200">Tez</option></select></label>
+</div>
+</div>
+
+<div class="box">
+<h2>2. Paketning yo‘li</h2>
+<div class="track" id="track"><div class="packet" id="packet">✉️</div></div>
+<div class="log" id="log" aria-live="polite"><div class="dim">So‘rov yuborilgach, bu yerda har bir bosqich yoziladi.</div></div>
+</div>
+
+<div class="box">
+<h2>3. Brauzer nimani ko‘radi</h2>
+<div class="browser"><div class="bar"><span class="status" id="st">—</span><span id="url">Hali so‘rov yo‘q</span></div>
+<div class="page" id="page">Natija shu yerda chiqadi.</div></div>
+</div>
+
+<div class="box">
+<h2>Status kolleksiyasi <span id="count" style="color:var(--muted);font-weight:400"></span></h2>
+<div class="badges" id="badges"></div>
+</div>
+
+<div class="box">
+<h2>Simulyatordagi loyiha kodi</h2>
+<pre class="code">urlpatterns = [
+  path('', views.home),
+  path('posts/&lt;int:pk&gt;/', views.post_detail),   # GET: o‘qish, POST: izoh qo‘shish
+  path('profile/', views.profile),                # @login_required
+  path('login/', views.login_page),
+  path('boom/', views.boom),                      # ichida xato bor
+]
+# Baza: Post(1, 2, 3). Boshqa id &rarr; Http404</pre>
+</div>
+</main>
+<script>
+var N=[["🌐","Brauzer"],["🛡️","Middleware"],["🧭","URLconf"],["🧠","View"],["🗄️","Model"],["📄","Template"],["📦","Javob"]];
+var POSTS={1:"Django nima?",2:"ORM sirlari",3:"Migratsiyalar"};
+var track=document.getElementById('track'),packet=document.getElementById('packet'),logEl=document.getElementById('log');
+var nodes=N.map(function(n){var d=document.createElement('div');d.className='node';d.innerHTML='<span>'+n[0]+'</span>'+n[1];track.appendChild(d);return d});
+function $(i){return document.getElementById(i)}
+var presets=[["/","/ bosh sahifa"],["/posts/2/","/posts/2/"],["/posts/99/","/posts/99/ (yo‘q)"],["/posts/abc/","/posts/abc/"],["/profile/","/profile/"],["/boom/","/boom/"]];
+presets.forEach(function(p){var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=p[1];b.onclick=function(){$('path').value=p[0];$('m').value='GET'};$('presets').appendChild(b)});
+var got={};
+var CODES=[[200,"OK"],[302,"Redirect"],[403,"Forbidden"],[404,"Not Found"],[500,"Server Error"]];
+function renderBadges(){var h='',c=0;CODES.forEach(function(x){var g=got[x[0]];if(g)c++;h+='<div class="badge'+(g?' got':'')+'"><b>'+x[0]+'</b>'+x[1]+'</div>'});$('badges').innerHTML=h;$('count').textContent=c+'/5';if(c===5)$('count').textContent='5/5 — hammasini yig‘dingiz! 🎉'}
+renderBadges();
+
+function simulate(o){
+  var S=[],end=null,p=o.path.split('?')[0];
+  function add(i,t,c){S.push({n:i,t:t,c:c||''})}
+  function fin(code,title,html,loc){end={code:code,title:title,html:html,loc:loc}}
+  add(0,o.m+' '+p+' HTTP/1.1 yuborildi');
+  add(1,'SecurityMiddleware, SessionMiddleware, AuthenticationMiddleware. request.user = '+(o.auth?'ali':'AnonymousUser'));
+  if(o.m==='POST'&&!o.nomw&&!o.csrf){
+    add(1,'CsrfViewMiddleware: token topilmadi, so‘rov to‘xtatildi','err');
+    fin(403,'Forbidden','<h3>403 Forbidden</h3>CSRF verification failed. Request aborted.');
+  }
+  var m;
+  if(!end){
+    if(p==='/'){add(2,"path('') mos keldi, views.home","ok");route='home'}
+    else if(m=p.match(/^\/posts\/(\d+)\/$/)){add(2,"path('posts/&lt;int:pk&gt;/') mos keldi, pk="+m[1],"ok");route='detail'}
+    else if(p==='/profile/'){add(2,"path('profile/') mos keldi","ok");route='profile'}
+    else if(p==='/login/'){add(2,"path('login/') mos keldi","ok");route='login'}
+    else if(p==='/boom/'){add(2,"path('boom/') mos keldi","ok");route='boom'}
+    else{add(2,"Hech bir pattern '"+p.replace(/</g,'&lt;')+"' ga mos kelmadi","err");fin(404,'Not Found','<h3>404 Not Found</h3>Page not found. URLconf’da bunday manzil yo‘q.')}
+  }
+  var route;
+  if(!end){
+    if(o.m==='POST'&&route!=='detail'){add(3,'View faqat GET qabul qiladi: HttpResponseNotAllowed','err');fin(405,'Method Not Allowed','<h3>405</h3>Bu manzil POST’ni qabul qilmaydi.')}
+  }
+  if(!end){
+    if(route==='home'){
+      add(3,'home(request) ishga tushdi');
+      if(o.db){add(4,'Post.objects.all() &rarr; OperationalError: baza bilan aloqa yo‘q','err');fin(500,'Server Error','<h3>500 Server Error</h3>OperationalError: could not connect to server')}
+      else{add(4,'SELECT * FROM blog_post &rarr; 3 ta qator','ok');add(5,'home.html shabloni 3 ta post bilan to‘ldirildi');fin(200,'OK','<h3>Bosh sahifa</h3>'+[1,2,3].map(function(i){return '• '+POSTS[i]}).join('<br>'))}
+    }
+    else if(route==='detail'){
+      var id=+m[1];add(3,'post_detail(request, pk='+id+') ishga tushdi');
+      if(o.db){add(4,'Post.objects.get(pk='+id+') &rarr; OperationalError','err');fin(500,'Server Error','<h3>500 Server Error</h3>OperationalError: could not connect to server')}
+      else if(!POSTS[id]){add(4,'SELECT ... WHERE id='+id+' &rarr; 0 qator, DoesNotExist','err');add(3,'get_object_or_404 Http404 ko‘taradi','err');fin(404,'Not Found','<h3>404 Not Found</h3>Post #'+id+' bazada yo‘q.')}
+      else if(o.m==='POST'){add(4,'INSERT INTO blog_comment ... (post_id='+id+')','ok');add(3,'redirect(\'/posts/'+id+'/\') qaytarildi');fin(302,'Found','<h3>302 Redirect</h3>Izoh saqlandi. Brauzer <code>/posts/'+id+'/</code> ga qaytadi.','/posts/'+id+'/')}
+      else{add(4,'SELECT ... WHERE id='+id+' &rarr; "'+POSTS[id]+'"','ok');add(5,'post.html shabloni to‘ldirildi: {{ post.title }}');fin(200,'OK','<h3>'+POSTS[id]+'</h3>Post #'+id+' matni shu yerda.')}
+    }
+    else if(route==='profile'){
+      add(3,'@login_required tekshirilmoqda: user.is_authenticated = '+o.auth);
+      if(!o.auth){add(3,"redirect('/login/?next=/profile/') qaytarildi",'err');fin(302,'Found','<h3>302 Redirect</h3>Siz kirmagansiz. Brauzer <code>/login/</code> ga yo‘naltiriladi. Tepadagi “Tizimga kirgan” ni yoqib qayta urinib ko‘ring.','/login/')}
+      else{add(4,'User.objects.get(username=\'ali\')','ok');add(5,'profile.html shabloni to‘ldirildi');fin(200,'OK','<h3>Salom, ali!</h3>Bu sizning profilingiz.')}
+    }
+    else if(route==='login'){add(3,'login_page(request) ishga tushdi');add(5,'login.html shabloni render qilindi (baza kerak emas)');fin(200,'OK','<h3>Kirish</h3>Login va parol formasi.')}
+    else if(route==='boom'){add(3,'boom(request): return 1 / 0','err');add(3,'ZeroDivisionError: division by zero','err');fin(500,'Server Error','<h3>500 Server Error</h3>ZeroDivisionError: division by zero<br>DEBUG=True bo‘lsa, bu yerda to‘liq traceback chiqadi.')}
+  }
+  add(6,'HttpResponse '+end.code+' '+end.title+' middleware’lar orqali qaytdi',end.code===200||end.code===302?'ok':'err');
+  return {steps:S,end:end};
+}
+
+var busy=false;
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function movePacket(i){var n=nodes[i];var x=n.offsetLeft+n.offsetWidth/2-12;packet.style.transform='translateX('+x+'px)'}
+$('send').onclick=async function(){
+  if(busy)return;busy=true;$('send').disabled=true;
+  var o={m:$('m').value,path:$('path').value.trim()||'/',auth:$('auth').checked,csrf:$('csrf').checked,db:$('db').checked,nomw:$('nomw').checked};
+  if(o.path.charAt(0)!=='/')o.path='/'+o.path;
+  var r=simulate(o),d=+$('speed').value;
+  nodes.forEach(function(n){n.className='node'});
+  logEl.innerHTML='';$('st').textContent='…';$('st').className='status';$('url').textContent=o.m+' '+o.path;$('page').textContent='Kutilmoqda…';
+  movePacket(0);await sleep(250);
+  for(var k=0;k<r.steps.length;k++){
+    var s=r.steps[k];
+    nodes.forEach(function(n){n.classList.remove('on')});
+    movePacket(s.n);
+    var bad=s.c==='err';
+    nodes[s.n].classList.add(bad?'bad':'on');
+    var l=document.createElement('div');if(s.c)l.className=s.c;l.innerHTML='<b>'+N[s.n][1]+':</b> '+s.t;logEl.appendChild(l);logEl.scrollTop=logEl.scrollHeight;
+    await sleep(d);
+    nodes[s.n].classList.remove('on','bad');nodes[s.n].classList.add('seen');
+  }
+  var e=r.end;
+  $('st').textContent=e.code+' '+e.title;
+  $('st').className='status'+(e.code>=400?' e':e.code>=300?' w':'');
+  $('page').innerHTML=e.html;
+  if(e.loc)$('url').textContent=o.m+' '+o.path+'  →  '+e.loc;
+  if(!got[e.code]&&CODES.some(function(c){return c[0]===e.code})){got[e.code]=1;renderBadges()}
+  busy=false;$('send').disabled=false;
+};
+window.addEventListener('resize',function(){movePacket(0)});
+movePacket(0);
+$('path').addEventListener('keydown',function(e){if(e.key==='Enter')$('send').click()});
+$('theme').onclick=function(){var r=document.documentElement,dark=getComputedStyle(r).getPropertyValue('--bg').trim()==='#0d1a14';r.setAttribute('data-theme',dark?'light':'dark')};
+</script>
+</body>
+</html>
